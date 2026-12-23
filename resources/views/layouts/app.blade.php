@@ -180,7 +180,7 @@
                                 </template>
                             </button>
 
-                            <div x-show="notifOpen" @click.away="notifOpen = false" x-transition:enter="transition ease-out duration-200" x-transition:enter-start="opacity-0 translate-y-4" x-transition:enter-end="opacity-100 translate-y-0" class="absolute right-0 mt-3 w-84 sm:w-96 bg-white dark:bg-slate-800 rounded-[2rem] shadow-2xl border border-slate-100 dark:border-slate-700 z-[100] overflow-hidden p-5">
+                            <div x-show="notifOpen" style="display: none;" @click.away="notifOpen = false" x-transition:enter="transition ease-out duration-200" x-transition:enter-start="opacity-0 translate-y-4" x-transition:enter-end="opacity-100 translate-y-0" class="absolute right-0 mt-3 w-84 sm:w-96 bg-white dark:bg-slate-800 rounded-[2rem] shadow-2xl border border-slate-100 dark:border-slate-700 z-[100] overflow-hidden p-5">
                                 <div class="flex items-center justify-between mb-4 px-1">
                                     <h4 class="text-xs font-black uppercase tracking-widest text-slate-400">{{ __('Notifikasi') }}</h4>
                                     <template x-if="unreadCount > 0">
@@ -242,7 +242,7 @@
                                 <span class="text-[11px] font-black uppercase tracking-widest">{{ app()->getLocale() }}</span>
                                 <svg class="w-4 h-4 transition-transform duration-300" :class="{'rotate-180': langOpen}" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M19 9l-7 7-7-7"></path></svg>
                             </button>
-                            <div x-show="langOpen" x-transition:enter="transition ease-out duration-200" x-transition:enter-start="opacity-0 translate-y-4" x-transition:enter-end="opacity-100 translate-y-0" class="absolute right-0 mt-3 w-44 bg-white dark:bg-slate-800 rounded-3xl shadow-2xl border border-slate-100 dark:border-slate-700 z-[100] overflow-hidden p-2">
+                            <div x-show="langOpen" style="display: none;" x-transition:enter="transition ease-out duration-200" x-transition:enter-start="opacity-0 translate-y-4" x-transition:enter-end="opacity-100 translate-y-0" class="absolute right-0 mt-3 w-44 bg-white dark:bg-slate-800 rounded-3xl shadow-2xl border border-slate-100 dark:border-slate-700 z-[100] overflow-hidden p-2">
                                 <a href="{{ route('locale.switch', 'id') }}" class="flex items-center justify-between px-4 py-3 text-[10px] font-black uppercase rounded-2xl hover:bg-slate-50 dark:hover:bg-slate-700 hover:text-blue-600 transition-colors">Indonesia @if(app()->getLocale() == 'id') <div class="w-1.5 h-1.5 rounded-full bg-blue-600"></div> @endif</a>
                                 <a href="{{ route('locale.switch', 'en') }}" class="flex items-center justify-between px-4 py-3 text-[10px] font-black uppercase rounded-2xl hover:bg-slate-50 dark:hover:bg-slate-700 hover:text-blue-600 transition-colors">English @if(app()->getLocale() == 'en') <div class="w-1.5 h-1.5 rounded-full bg-blue-600"></div> @endif</a>
                                 <a href="{{ route('locale.switch', 'ja') }}" class="flex items-center justify-between px-4 py-3 text-[10px] font-black uppercase rounded-2xl hover:bg-slate-50 dark:hover:bg-slate-700 hover:text-blue-600 transition-colors">日本語 @if(app()->getLocale() == 'ja') <div class="w-1.5 h-1.5 rounded-full bg-blue-600"></div> @endif</a>
@@ -262,7 +262,7 @@
                                 </div>
                                 <svg class="w-4 h-4 text-slate-400 transition-transform duration-300" :class="{'rotate-180': userOpen}" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M19 9l-7 7-7-7"></path></svg>
                             </button>
-                            <div x-show="userOpen" x-transition:enter="transition ease-out duration-200" x-transition:enter-start="opacity-0 translate-y-4" x-transition:enter-end="opacity-100 translate-y-0" class="absolute right-0 mt-3 w-56 bg-white dark:bg-slate-800 rounded-3xl shadow-2xl border border-slate-100 dark:border-slate-700 z-[100] overflow-hidden">
+                            <div x-show="userOpen" style="display: none;" x-transition:enter="transition ease-out duration-200" x-transition:enter-start="opacity-0 translate-y-4" x-transition:enter-end="opacity-100 translate-y-0" class="absolute right-0 mt-3 w-56 bg-white dark:bg-slate-800 rounded-3xl shadow-2xl border border-slate-100 dark:border-slate-700 z-[100] overflow-hidden">
                                 <div class="px-6 py-5 bg-slate-50/50 dark:bg-slate-900/50 border-b border-slate-100 dark:border-slate-700">
                                     <p class="text-[9px] font-black uppercase text-slate-400 tracking-[0.2em] mb-2">{{ __('Account Balance') }}</p>
                                     <p class="text-lg font-black text-slate-900 dark:text-white tracking-tight">Rp {{ number_format(Auth::user()->credit_balance, 0, ',', '.') }}</p>

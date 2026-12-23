@@ -22,4 +22,6 @@ if (broadcaster === 'reverb') {
     config.forceTLS = true;
 }
 
-window.Echo = new Echo(config);
+if (config.key) {
+    window.Echo = new Echo(config);
+}
