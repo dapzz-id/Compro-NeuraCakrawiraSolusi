@@ -124,15 +124,41 @@ class CheckoutController extends Controller
                             ->with('success', __('Pembayaran Anda telah berhasil dikonfirmasi!'));
                     }
 
-                    if (is_array($remote)
+                    $isStillUsable = is_array($remote)
                         && ($remote['status'] ?? null) === 'pending'
-                        && !empty($remote['checkout_url'])) {
+                        && !empty($remote['checkout_url']);
+
+                    if ($isStillUsable && !empty($remote['expires_at'])) {
+                        try {
+                            if (\Carbon\Carbon::parse($remote['expires_at'])->lte(now()->addMinutes(2))) {
+                                $isStillUsable = false;
+                                if (!empty($remote['id'])) {
+                                    $driver->cancelTransaction((string) $remote['id']);
+                                }
+                            }
+                        } catch (\Throwable) {
+                            // Ignore unparseable expires_at and continue using pending link
+                        }
+                    }
+
+                    if ($isStillUsable) {
+                        if (empty($transaction->snap_token) && !empty($remote['id'])) {
+                            $transaction->update(['snap_token' => $remote['id']]);
+                        }
                         $paymentUrl = $remote['checkout_url'];
                     } else {
-                        $transaction->loadMissing('user');
-                        $resp = $driver->createTransaction($transaction);
-                        $transaction->update(['snap_token' => $resp->token]);
-                        $paymentUrl = $resp->paymentUrl;
+                        try {
+                            $transaction->loadMissing('user');
+                            $freshIdempotencyKey = substr($transaction->order_id, 0, 48) . '-r' . time();
+                            $resp = $driver->createTransaction($transaction, [
+                                'idempotency_key' => $freshIdempotencyKey,
+                            ]);
+                            $transaction->update(['snap_token' => $resp->token]);
+                            $paymentUrl = $resp->paymentUrl;
+                        } catch (\Throwable $e) {
+                            return redirect()->route('client.transactions.index')
+                                ->with('error', $e->getMessage());
+                        }
                     }
                 }
             }

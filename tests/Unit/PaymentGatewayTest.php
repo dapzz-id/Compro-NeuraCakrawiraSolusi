@@ -10,6 +10,7 @@ use App\Services\Payment\Drivers\MidtransGateway;
 use App\Services\Payment\PaymentGatewayManager;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\URL;
 use Tests\TestCase;
 
 class PaymentGatewayTest extends TestCase
@@ -317,6 +318,58 @@ class PaymentGatewayTest extends TestCase
             $parsed = $gateway->parseWebhook($evtReq);
             $this->assertEquals($expectedStatus, $parsed->status);
             $this->assertTrue($parsed->isFailed());
+        }
+    }
+
+    public function test_fluxpay_production_throws_exception_on_api_error_and_defaults_https_cancel_url(): void
+    {
+        URL::forceRootUrl('https://example.test');
+
+        try {
+            Http::fake([
+                'https://api.fluxpay.id/v1/payment-links' => Http::sequence()
+                    ->push([
+                        'success' => true,
+                        'data' => [
+                            'id' => 'FPX_OK_CANCEL',
+                            'reference_id' => 'NCS-CANCEL-001',
+                            'status' => 'pending',
+                            'checkout_url' => 'https://fluxpay.id/pay/OkCancel1',
+                        ],
+                    ], 201)
+                    ->push([
+                        'success' => false,
+                        'error' => [
+                            'code' => 'amount_not_supported',
+                            'message' => 'Nominal di luar batas metode pembayaran.',
+                        ],
+                    ], 422),
+            ]);
+
+            $gateway = new FluxpayGateway([
+                'project_slug' => 'toko-anda',
+                'api_key' => 'fp_live_prod_secret',
+                'base_url' => 'https://api.fluxpay.id/v1',
+                'is_production' => true,
+            ]);
+
+            $user = new User(['name' => 'Budi', 'email' => 'budi@example.com']);
+            $okTx = new Transaction(['order_id' => 'NCS-CANCEL-001', 'type' => 'purchase', 'final_amount' => 50000]);
+            $okTx->setRelation('user', $user);
+
+            $resp = $gateway->createTransaction($okTx);
+            $this->assertEquals('https://fluxpay.id/pay/OkCancel1', $resp->paymentUrl);
+
+            Http::assertSent(fn ($request) => $request['cancel_url'] === 'https://example.test/client/transactions');
+
+            $badTx = new Transaction(['order_id' => 'NCS-BAD-AMOUNT', 'type' => 'purchase', 'final_amount' => 1]);
+            $badTx->setRelation('user', $user);
+
+            $this->expectException(\RuntimeException::class);
+            $this->expectExceptionMessage('FluxPay: Nominal di luar batas metode pembayaran.');
+            $gateway->createTransaction($badTx);
+        } finally {
+            URL::forceRootUrl(null);
         }
     }
 }

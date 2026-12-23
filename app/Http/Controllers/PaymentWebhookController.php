@@ -106,7 +106,18 @@ class PaymentWebhookController extends Controller
             } elseif ($payload->isPending()) {
                 $this->transactionRepo->update($transaction, ['status' => 'pending']);
             } elseif ($payload->isFailed()) {
-                $this->transactionRepo->update($transaction, ['status' => $payload->status]);
+                // FluxPay links expire in 30 minutes, while Neura keeps pending invoices payable for 24 hours.
+                if ($driver->getGatewayName() === 'fluxpay'
+                    && $transaction->status === 'pending'
+                    && $transaction->created_at
+                    && $transaction->created_at->gt(now()->subHours(24))) {
+                    $webhookFluxpayId = $payload->rawPayload['data']['id'] ?? null;
+                    if ($transaction->snap_token === null || $webhookFluxpayId === $transaction->snap_token) {
+                        $this->transactionRepo->update($transaction, ['snap_token' => null]);
+                    }
+                } else {
+                    $this->transactionRepo->update($transaction, ['status' => $payload->status]);
+                }
             }
 
             return response()->json([

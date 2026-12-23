@@ -277,10 +277,11 @@ class PaymentWebhookTest extends TestCase
         Queue::fake();
 
         $user = User::factory()->create();
-        $orderId = 'NCS-FLUX-EXP-' . time();
 
-        $transaction = Transaction::create([
-            'order_id' => $orderId,
+        // 1. Transaction within Neura's 24h window stays pending when FluxPay's 30m link expires
+        $recentOrderId = 'NCS-FLUX-EXP-RECENT-' . time();
+        $recentTx = Transaction::create([
+            'order_id' => $recentOrderId,
             'user_id' => $user->id,
             'type' => 'purchase',
             'subtotal' => 100000,
@@ -289,32 +290,76 @@ class PaymentWebhookTest extends TestCase
             'credit_used' => 0,
             'final_amount' => 100000,
             'status' => 'pending',
+            'snap_token' => 'FPX261213EXPIRED001',
         ]);
 
-        $payload = [
-            'id' => 'evt_expired_001',
+        $recentPayload = [
+            'id' => 'evt_expired_recent_001',
             'event' => 'transaction.expired',
             'data' => [
                 'id' => 'FPX261213EXPIRED001',
-                'reference_id' => $orderId,
+                'reference_id' => $recentOrderId,
                 'status' => 'expired',
                 'amount' => 100000,
             ],
         ];
 
         $ts = (string) time();
-        $sig = hash_hmac('sha256', $ts . '.' . json_encode($payload), 'fp_live_test_secret_key');
+        $recentSig = hash_hmac('sha256', $ts . '.' . json_encode($recentPayload), 'fp_live_test_secret_key');
 
-        $response = $this->withHeaders([
+        $recentResp = $this->withHeaders([
             'X-FluxPay-Event' => 'transaction.expired',
-            'X-FluxPay-Event-Id' => 'evt_expired_001',
+            'X-FluxPay-Event-Id' => 'evt_expired_recent_001',
             'X-FluxPay-Timestamp' => $ts,
-            'X-FluxPay-Signature' => $sig,
-        ])->postJson('/api/payment/webhook/fluxpay', $payload);
+            'X-FluxPay-Signature' => $recentSig,
+        ])->postJson('/api/payment/webhook/fluxpay', $recentPayload);
 
-        $response->assertStatus(200);
+        $recentResp->assertStatus(200);
         $this->assertDatabaseHas('transactions', [
-            'id' => $transaction->id,
+            'id' => $recentTx->id,
+            'status' => 'pending',
+            'snap_token' => null,
+        ]);
+
+        // 2. Transaction older than 24h transitions to expired
+        $staleOrderId = 'NCS-FLUX-EXP-STALE-' . time();
+        $staleTx = Transaction::create([
+            'order_id' => $staleOrderId,
+            'user_id' => $user->id,
+            'type' => 'purchase',
+            'subtotal' => 100000,
+            'ppn' => 0,
+            'total' => 100000,
+            'credit_used' => 0,
+            'final_amount' => 100000,
+            'status' => 'pending',
+            'snap_token' => 'FPX261213EXPIRED002',
+        ]);
+        $staleTx->created_at = now()->subHours(25);
+        $staleTx->save();
+
+        $stalePayload = [
+            'id' => 'evt_expired_stale_002',
+            'event' => 'transaction.expired',
+            'data' => [
+                'id' => 'FPX261213EXPIRED002',
+                'reference_id' => $staleOrderId,
+                'status' => 'expired',
+                'amount' => 100000,
+            ],
+        ];
+        $staleSig = hash_hmac('sha256', $ts . '.' . json_encode($stalePayload), 'fp_live_test_secret_key');
+
+        $staleResp = $this->withHeaders([
+            'X-FluxPay-Event' => 'transaction.expired',
+            'X-FluxPay-Event-Id' => 'evt_expired_stale_002',
+            'X-FluxPay-Timestamp' => $ts,
+            'X-FluxPay-Signature' => $staleSig,
+        ])->postJson('/api/payment/webhook/fluxpay', $stalePayload);
+
+        $staleResp->assertStatus(200);
+        $this->assertDatabaseHas('transactions', [
+            'id' => $staleTx->id,
             'status' => 'expired',
         ]);
         Queue::assertNothingPushed();
@@ -431,6 +476,74 @@ class PaymentWebhookTest extends TestCase
 
         Queue::assertPushed(ProcessSuccessfulPaymentJob::class, function ($job) use ($transaction) {
             return $job->transactionId === $transaction->id;
+        });
+    }
+
+    public function test_fluxpay_repay_regenerates_fresh_payment_link_when_previous_link_expired(): void
+    {
+        config(['payment.default' => 'fluxpay']);
+
+        $user = User::factory()->create([
+            'email_verified_at' => now(),
+        ]);
+        $orderId = 'NCS-FLUX-REPAY-' . time();
+        $amount = 166500;
+
+        $transaction = Transaction::create([
+            'order_id' => $orderId,
+            'user_id' => $user->id,
+            'type' => 'purchase',
+            'subtotal' => 150000,
+            'ppn' => 16500,
+            'total' => $amount,
+            'credit_used' => 0,
+            'final_amount' => $amount,
+            'status' => 'pending',
+            'snap_token' => 'FPX_OLD_EXPIRED',
+        ]);
+
+        Http::fake([
+            'https://api.fluxpay.id/v1/transactions/FPX_OLD_EXPIRED' => Http::response([
+                'success' => true,
+                'data' => [
+                    'id' => 'FPX_OLD_EXPIRED',
+                    'reference_id' => $orderId,
+                    'status' => 'expired',
+                    'checkout_url' => 'https://fluxpay.id/pay/OldExpiredLink',
+                ],
+            ], 200),
+            'https://api.fluxpay.id/v1/payment-links' => Http::response([
+                'success' => true,
+                'data' => [
+                    'id' => 'FPX_NEW_LINK',
+                    'reference_id' => $orderId,
+                    'status' => 'pending',
+                    'checkout_url' => 'https://fluxpay.id/pay/NewLink123',
+                ],
+            ], 201),
+        ]);
+
+        $response = $this->actingAs($user)->get(route('client.checkout.repay', $transaction));
+
+        $response->assertStatus(200);
+        $response->assertSee('https://fluxpay.id/pay/NewLink123', false);
+
+        $this->assertDatabaseHas('transactions', [
+            'id' => $transaction->id,
+            'status' => 'pending',
+            'snap_token' => 'FPX_NEW_LINK',
+        ]);
+
+        Http::assertSent(function ($request) use ($orderId) {
+            if ($request->url() !== 'https://api.fluxpay.id/v1/payment-links') {
+                return false;
+            }
+
+            $idempotencyKey = $request->header('Idempotency-Key')[0] ?? '';
+
+            return $request['reference_id'] === $orderId
+                && $idempotencyKey !== $orderId
+                && str_starts_with($idempotencyKey, substr($orderId, 0, 48) . '-r');
         });
     }
 }

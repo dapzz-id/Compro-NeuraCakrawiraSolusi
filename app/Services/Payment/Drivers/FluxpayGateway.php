@@ -151,12 +151,12 @@ class FluxpayGateway implements PaymentGatewayInterface
                     $payload['methods'] = array_values($methods);
                 }
 
-                $returnUrl = $params['return_url'] ?? ($this->config['return_url'] ?: url('/client/transactions'));
+                $returnUrl = $params['return_url'] ?? (($this->config['return_url'] ?? null) ?: url('/client/transactions'));
                 if (is_string($returnUrl) && str_starts_with($returnUrl, 'https://')) {
                     $payload['return_url'] = $returnUrl;
                 }
 
-                $cancelUrl = $params['cancel_url'] ?? ($this->config['cancel_url'] ?? null);
+                $cancelUrl = $params['cancel_url'] ?? (($this->config['cancel_url'] ?? null) ?: url('/client/transactions'));
                 if (is_string($cancelUrl) && str_starts_with($cancelUrl, 'https://')) {
                     $payload['cancel_url'] = $cancelUrl;
                 }
@@ -164,6 +164,8 @@ class FluxpayGateway implements PaymentGatewayInterface
         }
 
         if ($this->hasCredentials()) {
+            $isStrictProduction = !empty($this->config['is_production']) && empty($params['allow_fallback']);
+
             try {
                 $response = Http::timeout(15)
                     ->withHeaders($this->buildHeaders($params['idempotency_key'] ?? $referenceId))
@@ -192,11 +194,21 @@ class FluxpayGateway implements PaymentGatewayInterface
                     'error_message' => $body['error']['message'] ?? null,
                     'request_id' => $body['request_id'] ?? $response->header('X-Request-Id'),
                 ]);
+
+                if ($isStrictProduction) {
+                    throw new \RuntimeException('FluxPay: ' . ($body['error']['message'] ?? 'Gagal membuat tautan pembayaran.'));
+                }
             } catch (\Throwable $e) {
                 Log::error('FluxPay API request failed: ' . $e->getMessage(), [
                     'order_id' => $orderId,
                     'endpoint' => $endpoint,
                 ]);
+
+                if ($isStrictProduction) {
+                    throw $e instanceof \RuntimeException
+                        ? $e
+                        : new \RuntimeException('FluxPay: ' . $e->getMessage(), 0, $e);
+                }
             }
         }
 
