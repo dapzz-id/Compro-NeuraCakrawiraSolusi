@@ -8,6 +8,12 @@
                     <h3 class="text-3xl font-black text-slate-900 dark:text-white tracking-tight">{{ __('Transactions') }}</h3>
                     <p class="text-slate-500 dark:text-slate-400 text-sm font-medium mt-1">{{ __('View and manage all transactions across the platform.') }}</p>
                 </div>
+                <div>
+                    <a href="{{ route('admin.custom-transactions.index') }}" class="inline-flex items-center gap-2 px-6 py-3.5 bg-blue-600 text-white rounded-2xl text-xs font-black uppercase tracking-widest hover:bg-blue-700 hover:shadow-xl hover:shadow-blue-600/20 transition-all">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"></path></svg>
+                        {{ __('Kelola Custom Transaksi') }}
+                    </a>
+                </div>
             </div>
 
             <!-- Transactions Table -->
@@ -57,15 +63,15 @@
                                         <div class="flex items-center gap-3">
                                             <div
                                                 class="w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-700 border border-slate-200 dark:border-slate-600 flex items-center justify-center text-xs font-black text-slate-700 dark:text-slate-200 shadow-xs">
-                                                {{ strtoupper(substr($tx->user->name ?? '?', 0, 2)) }}
+                                                {{ strtoupper(substr($tx->payerName(), 0, 2)) }}
                                             </div>
                                             <div>
                                                 <div
                                                     class="font-bold text-slate-900 dark:text-white text-sm leading-tight group-hover:text-slate-700 dark:group-hover:text-slate-200 transition-colors">
-                                                    {{ $tx->user->name ?? 'Unknown' }}
+                                                    {{ $tx->payerName() }}
                                                 </div>
                                                 <div class="text-xs text-slate-400 dark:text-slate-500 mt-0.5">
-                                                    {{ $tx->user->email ?? 'N/A' }}
+                                                    {{ $tx->payerEmail() }}
                                                 </div>
                                             </div>
                                         </div>
@@ -76,6 +82,11 @@
                                         <span class="font-mono text-xs font-bold text-slate-700 dark:text-slate-300">
                                             {{ $tx->order_id }}
                                         </span>
+                                        @if($tx->type === 'custom')
+                                            <span class="ml-1.5 inline-flex items-center px-2 py-0.5 rounded-md text-[9px] font-black uppercase tracking-wider bg-indigo-50 text-indigo-700 border border-indigo-200 dark:bg-indigo-900/30 dark:text-indigo-300 dark:border-indigo-800">
+                                                Custom
+                                            </span>
+                                        @endif
                                     </td>
 
                                     <!-- Total -->

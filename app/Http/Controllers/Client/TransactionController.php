@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Client;
 
 use App\Http\Controllers\Controller;
+use App\Models\CustomTransaction;
 use App\Repositories\TransactionRepository;
 use Illuminate\Http\Request;
 
@@ -53,6 +54,14 @@ class TransactionController extends Controller
             });
         }
         $myTransactions = $query->paginate(10)->withQueryString();
-        return view('client.transactions.index', compact('myTransactions', 'q'));
+
+        $assignedCustomBills = CustomTransaction::where('assigned_user_id', auth()->id())
+            ->where('is_active', true)
+            ->latest()
+            ->get()
+            ->filter(fn (CustomTransaction $ct) => $ct->isPayable())
+            ->values();
+
+        return view('client.transactions.index', compact('myTransactions', 'q', 'assignedCustomBills'));
     }
 }

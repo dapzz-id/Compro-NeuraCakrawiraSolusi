@@ -8,7 +8,15 @@ use Illuminate\Database\Eloquent\Concerns\HasUuids;
 class TransactionItem extends Model
 {
     use HasUuids;
-    protected $fillable = ['transaction_id', 'service_id', 'service_plan_id', 'price'];
+    protected $fillable = [
+        'transaction_id',
+        'service_id',
+        'service_plan_id',
+        'custom_name',
+        'custom_description',
+        'quantity',
+        'price',
+    ];
 
     public function transaction()
     {

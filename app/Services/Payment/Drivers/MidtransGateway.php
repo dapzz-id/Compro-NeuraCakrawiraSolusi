@@ -46,9 +46,9 @@ class MidtransGateway implements PaymentGatewayInterface
                 'gross_amount' => $grossAmount,
             ],
             'customer_details' => [
-                'first_name' => $user?->name ?? 'Customer',
-                'email' => $user?->email ?? 'customer@example.com',
-                'phone' => $user?->phone ?? '08123456789',
+                'first_name' => $user?->name ?? $transaction->customer_name ?? 'Customer',
+                'email' => $user?->email ?? $transaction->customer_email ?? 'customer@example.com',
+                'phone' => $user?->phone ?? $transaction->customer_phone ?? '08123456789',
             ],
         ];
 
@@ -56,10 +56,11 @@ class MidtransGateway implements PaymentGatewayInterface
             $midtransParams['item_details'] = $params['item_details'];
         }
 
+        $returnUrl = $params['return_url'] ?? route('client.transactions.index');
         $midtransParams['callbacks'] = [
-            'finish'   => route('client.transactions.index'),
-            'unfinish' => route('client.transactions.index'),
-            'error'    => route('client.transactions.index'),
+            'finish'   => $returnUrl,
+            'unfinish' => $returnUrl,
+            'error'    => $returnUrl,
         ];
 
         try {

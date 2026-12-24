@@ -30,6 +30,9 @@
                         <x-nav-link :href="route('admin.transactions.index')" :active="request()->routeIs('admin.transactions.*')">
                             {{ __('Transaksi') }}
                         </x-nav-link>
+                        <x-nav-link :href="route('admin.custom-transactions.index')" :active="request()->routeIs('admin.custom-transactions.*')">
+                            {{ __('Custom Transaksi') }}
+                        </x-nav-link>
                         <x-nav-link :href="route('admin.tickets.index')" :active="request()->routeIs('admin.tickets.*')">
                             {{ __('Tiket Bantuan') }}
                         </x-nav-link>

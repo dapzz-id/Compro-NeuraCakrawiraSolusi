@@ -181,10 +181,10 @@
                             <div class="flex items-center justify-between p-4 bg-slate-50 dark:bg-slate-900/50 rounded-xl">
                                 <div class="flex items-center gap-4">
                                     <div class="w-10 h-10 bg-slate-200 dark:bg-slate-700 rounded-full flex items-center justify-center text-xs font-black text-slate-600 dark:text-slate-300">
-                                        {{ substr($tx->user->name ?? '?', 0, 1) }}
+                                        {{ substr($tx->payerName(), 0, 1) }}
                                     </div>
                                     <div>
-                                        <h5 class="text-sm font-bold text-slate-800 dark:text-slate-200">{{ $tx->user->name ?? 'Unknown' }}</h5>
+                                        <h5 class="text-sm font-bold text-slate-800 dark:text-slate-200">{{ $tx->payerName() }}</h5>
                                         <p class="text-[10px] text-slate-400">{{ $tx->created_at->diffForHumans() }}</p>
                                     </div>
                                 </div>

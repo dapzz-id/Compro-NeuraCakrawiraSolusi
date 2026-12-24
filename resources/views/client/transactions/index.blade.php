@@ -4,6 +4,39 @@
     </x-slot>
 
     <div class="space-y-8">
+        @if(!empty($assignedCustomBills) && $assignedCustomBills->isNotEmpty())
+            <div class="premium-card rounded-3xl overflow-hidden bg-white dark:bg-slate-800 border border-blue-200 dark:border-blue-800/60 shadow-xl shadow-blue-900/5">
+                <div class="p-6 md:p-8 border-b border-blue-100 dark:border-blue-900/40 bg-blue-50/50 dark:bg-blue-950/30 flex items-center justify-between gap-4">
+                    <div>
+                        <span class="text-[10px] font-black uppercase tracking-widest text-blue-600 dark:text-blue-400">{{ __('Tagihan Khusus untuk Anda') }}</span>
+                        <h3 class="text-lg font-black text-slate-900 dark:text-white mt-0.5">{{ __('Pembayaran Custom Menunggu') }}</h3>
+                    </div>
+                    <span class="px-3 py-1 rounded-full text-xs font-black bg-blue-600 text-white">{{ $assignedCustomBills->count() }}</span>
+                </div>
+                <div class="divide-y divide-slate-100 dark:divide-slate-700/60">
+                    @foreach($assignedCustomBills as $bill)
+                        <div class="p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                            <div>
+                                <div class="flex items-center gap-2">
+                                    <span class="font-bold text-slate-900 dark:text-white">{{ $bill->title }}</span>
+                                    <span class="font-mono text-[10px] font-bold px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300">#{{ $bill->code }}</span>
+                                </div>
+                                <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">{{ $bill->categoryLabel() }} @if($bill->expires_at) • {{ __('Berlaku hingga') }} {{ $bill->expires_at->format('d M Y, H:i') }} @endif</p>
+                            </div>
+                            <div class="flex items-center gap-4">
+                                <div class="text-right">
+                                    <span class="text-lg font-black text-blue-600 dark:text-blue-400">Rp {{ number_format($bill->totalAmount(), 0, ',', '.') }}</span>
+                                </div>
+                                <a href="{{ route('custom-payment.show', $bill->code) }}" class="px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-black uppercase tracking-wider transition-all">
+                                    {{ __('Bayar Tagihan') }}
+                                </a>
+                            </div>
+                        </div>
+                    @endforeach
+                </div>
+            </div>
+        @endif
+
         <div class="premium-card rounded-3xl overflow-hidden bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-xl shadow-slate-200/60 dark:shadow-none transition-all duration-300">
             <!-- Header bar inside card -->
             <div class="p-6 md:p-8 border-b border-slate-100 dark:border-slate-700 flex flex-col sm:flex-row sm:items-center justify-between gap-4">

@@ -47,19 +47,19 @@ class DuitkuGateway implements PaymentGatewayInterface
 
         $user = $transaction->user;
         $callbackUrl = $this->config['callback_url'] ?: url('/api/payment/webhook/duitku');
-        $returnUrl = $this->config['return_url'] ?: url('/client/transactions');
+        $returnUrl = $params['return_url'] ?? ($this->config['return_url'] ?: url('/client/transactions'));
 
-        $customerName = trim($user?->name ?? 'Customer');
+        $customerName = trim($user?->name ?? $transaction->customer_name ?? 'Customer');
 
         $payload = [
             'paymentAmount' => $amount,
             'merchantOrderId' => $orderId,
-            'productDetails' => 'Pembayaran Transaksi ' . $orderId,
+            'productDetails' => $params['description'] ?? ('Pembayaran Transaksi ' . $orderId),
             'additionalParam' => '',
             'merchantUserInfo' => (string) ($user?->id ?? ''),
             'customerVaName' => $customerName,
-            'email' => $user?->email ?? 'guest@example.com',
-            'phoneNumber' => $user?->phone ?? '08123456789',
+            'email' => $user?->email ?? $transaction->customer_email ?? 'guest@example.com',
+            'phoneNumber' => $user?->phone ?? $transaction->customer_phone ?? '08123456789',
             'callbackUrl' => $callbackUrl,
             'returnUrl' => $returnUrl,
             'expiryPeriod' => (int) ($this->config['expiry_period'] ?? 1440),

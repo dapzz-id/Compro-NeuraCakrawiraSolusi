@@ -3,6 +3,7 @@
 namespace App\Jobs;
 
 use App\Models\AkunService;
+use App\Models\CustomTransaction;
 use App\Models\Notification;
 use App\Models\PromoCode;
 use App\Models\Transaction;
@@ -79,6 +80,7 @@ class ProcessSuccessfulPaymentJob implements ShouldQueue, ShouldQueueAfterCommit
                         ['email' => $customerEmail],
                         [
                             'name'              => $customerName,
+                            'phone'             => $initialTransaction->customer_phone,
                             'password'          => \Illuminate\Support\Facades\Hash::make($randomPassword),
                             'role'              => 'client',
                             'email_verified_at' => now(),
@@ -110,8 +112,7 @@ class ProcessSuccessfulPaymentJob implements ShouldQueue, ShouldQueueAfterCommit
                 $existingDeduction = DB::table('ledgers')
                     ->where('user_id', $transaction->user_id)
                     ->where('type', 'credit')
-                    ->where('amount', -$transaction->credit_used)
-                    ->where('description', 'like', '%' . $transaction->order_id . '%')
+                    ->where('description', 'Pembayaran Transaksi ' . $transaction->order_id)
                     ->exists();
 
                 if (!$existingDeduction) {
@@ -150,8 +151,7 @@ class ProcessSuccessfulPaymentJob implements ShouldQueue, ShouldQueueAfterCommit
                 $alreadyCredited = DB::table('ledgers')
                     ->where('user_id', $transaction->user_id)
                     ->where('type', 'credit')
-                    ->where('amount', $transaction->total)
-                    ->where('description', 'like', '%' . $transaction->order_id . '%')
+                    ->where('description', 'Top-up Saldo via Payment Gateway (' . $transaction->order_id . ')')
                     ->exists();
 
                 if (!$alreadyCredited) {
@@ -164,6 +164,8 @@ class ProcessSuccessfulPaymentJob implements ShouldQueue, ShouldQueueAfterCommit
                 }
             } elseif ($transaction->type === 'extension') {
                 $this->extendService($transaction, $ledgerService);
+            } elseif ($transaction->type === 'custom') {
+                $this->fulfillCustomTransaction($transaction);
             } else {
                 // Provision services
                 $provisioningService->provision($transaction);
@@ -171,17 +173,69 @@ class ProcessSuccessfulPaymentJob implements ShouldQueue, ShouldQueueAfterCommit
             }
 
             // Customer notification
+                $actionUrl = ($transaction->type === 'custom' && $transaction->public_access_token)
+                    ? route('custom-payment.checkout', $transaction->public_access_token)
+                    : route('client.transactions.index');
+
                 Notification::create([
                     'user_id'    => $transaction->user_id,
                     'title'      => __('Pembayaran Berhasil'),
                     'message'    => __('Pembayaran untuk pesanan :order berhasil diproses.', ['order' => $transaction->order_id]),
                     'type'       => 'success',
-                    'action_url' => route('client.transactions.index'),
+                    'action_url' => $actionUrl,
                     'read'       => false,
                 ]);
             }, attempts: 5);
         } finally {
             optional($lock)->release();
+        }
+    }
+
+    protected function fulfillCustomTransaction(Transaction $transaction): void
+    {
+        if (!$transaction->custom_transaction_id) {
+            return;
+        }
+
+        $customTx = CustomTransaction::where('id', $transaction->custom_transaction_id)
+            ->lockForUpdate()
+            ->first();
+
+        if (!$customTx) {
+            return;
+        }
+
+        $paidCount = Transaction::where('custom_transaction_id', $customTx->id)
+            ->where('status', 'paid')
+            ->count();
+
+        $customTx->update(['uses_count' => $paidCount]);
+
+        $adminIds = $customTx->created_by
+            ? [$customTx->created_by]
+            : User::where('role', 'superadmin')->pluck('id')->all();
+
+        $adminActionUrl = route('admin.transactions.show', $transaction->id);
+
+        foreach ($adminIds as $adminId) {
+            $alreadyNotified = Notification::where('user_id', $adminId)
+                ->where('action_url', $adminActionUrl)
+                ->exists();
+
+            if (!$alreadyNotified) {
+                Notification::create([
+                    'user_id'    => $adminId,
+                    'title'      => __('Pembayaran Custom Transaksi Diterima'),
+                    'message'    => __('Tagihan ":title" (:order) sebesar Rp :amount telah dibayar.', [
+                        'title'  => $customTx->title,
+                        'order'  => $transaction->order_id,
+                        'amount' => number_format((float) $transaction->total, 0, ',', '.'),
+                    ]),
+                    'type'       => 'success',
+                    'action_url' => $adminActionUrl,
+                    'read'       => false,
+                ]);
+            }
         }
     }
 

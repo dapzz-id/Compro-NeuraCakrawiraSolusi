@@ -493,6 +493,13 @@
                                     <span class="text-[10px] md:text-[11px] font-black uppercase tracking-wider text-slate-500 group-hover:text-slate-900 dark:group-hover:text-white transition-colors leading-none">{{ __('Transactions') }}</span>
                                 </a>
                                 <div class="w-px h-6 md:h-8 bg-slate-100 dark:bg-slate-700"></div>
+                                <a href="{{ route('admin.custom-transactions.index') }}" class="flex flex-col items-center gap-2 md:gap-3 px-4 py-2 group {{ request()->routeIs('admin.custom-transactions.*') ? 'active-nav' : '' }}">
+                                    <div class="w-10 h-10 md:w-12 md:h-12 bg-slate-50 dark:bg-slate-900 text-slate-400 dark:text-slate-500 rounded-xl md:rounded-2xl flex items-center justify-center group-hover:bg-blue-600 group-hover:text-white transition-all shadow-sm {{ request()->routeIs('admin.custom-transactions.*') ? 'bg-blue-600 text-white' : '' }}">
+                                        <svg class="w-4 h-4 md:w-5 md:h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"></path></svg>
+                                    </div>
+                                    <span class="text-[10px] md:text-[11px] font-black uppercase tracking-wider text-slate-500 group-hover:text-slate-900 dark:group-hover:text-white transition-colors leading-none">{{ __('Custom Transaksi') }}</span>
+                                </a>
+                                <div class="w-px h-6 md:h-8 bg-slate-100 dark:bg-slate-700"></div>
                                 <a href="{{ route('admin.promo-codes.index') }}" class="flex flex-col items-center gap-2 md:gap-3 px-4 py-2 group {{ request()->routeIs('admin.promo-codes.*') ? 'active-nav' : '' }}">
                                     <div class="w-10 h-10 md:w-12 md:h-12 bg-slate-50 dark:bg-slate-900 text-slate-400 dark:text-slate-500 rounded-xl md:rounded-2xl flex items-center justify-center group-hover:bg-blue-600 group-hover:text-white transition-all shadow-sm {{ request()->routeIs('admin.promo-codes.*') ? 'bg-blue-600 text-white' : '' }}">
                                         <svg class="w-4 h-4 md:w-5 md:h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 5v2m0 4v2m0 4v2M5 5a2 2 0 00-2 2v3a2 2 0 002 2 2 2 0 012 2 2 2 0 01-2 2v3a2 2 0 002 2h14a2 2 0 002-2v-3a2 2 0 01-2-2 2 2 0 012-2V7a2 2 0 00-2-2H5z"></path></svg>

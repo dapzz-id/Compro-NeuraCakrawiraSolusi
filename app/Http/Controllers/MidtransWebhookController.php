@@ -101,6 +101,16 @@ class MidtransWebhookController extends Controller
                 $this->ledgerService->record($transaction->user, 'credit', $transaction->total, 'Top-up Saldo via Midtrans (' . $transaction->order_id . ')');
             } elseif ($transaction->type === 'extension') {
                 $this->extendService($transaction);
+            } elseif ($transaction->type === 'custom') {
+                if ($transaction->custom_transaction_id) {
+                    $customTx = \App\Models\CustomTransaction::find($transaction->custom_transaction_id);
+                    if ($customTx) {
+                        $paidCount = \App\Models\Transaction::where('custom_transaction_id', $customTx->id)
+                            ->where('status', 'paid')
+                            ->count();
+                        $customTx->update(['uses_count' => $paidCount]);
+                    }
+                }
             } else {
                 $this->provisioningService->provision($transaction);
                 // Commission for new service purchases is handled inside provision

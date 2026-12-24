@@ -29,6 +29,9 @@ class ProvisioningService
         $transaction->loadMissing('items.servicePlan', 'items.service');
 
         foreach ($transaction->items as $item) {
+            if (!$item->service_id || !$item->service) {
+                continue;
+            }
             $randomPassword = Str::random(8);
             $durationMonths = (int) ($item->servicePlan->duration_months ?? 1);
             $serviceSlug = Str::slug($item->service->name);

@@ -95,15 +95,15 @@ class FluxpayGateway implements PaymentGatewayInterface
         $chargeType = strtolower((string) ($params['charge_type'] ?? 'payment_link'));
 
         $customer = [
-            'name' => mb_substr(trim((string) ($user?->name ?? 'Customer')), 0, 100),
+            'name' => mb_substr(trim((string) ($user?->name ?? $transaction->customer_name ?? 'Customer')), 0, 100),
         ];
 
-        $email = $user?->email ?? null;
+        $email = $user?->email ?? $transaction->customer_email ?? null;
         if (is_string($email) && filter_var($email, FILTER_VALIDATE_EMAIL)) {
             $customer['email'] = $email;
         }
 
-        $phone = $this->normalizePhone($params['phone'] ?? ($user?->phone ?? null));
+        $phone = $this->normalizePhone($params['phone'] ?? ($user?->phone ?? $transaction->customer_phone ?? null));
         if ($phone !== null) {
             $customer['phone'] = $phone;
         } elseif ($chargeType === 'ewallet') {

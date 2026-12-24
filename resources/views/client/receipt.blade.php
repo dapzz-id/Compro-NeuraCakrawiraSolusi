@@ -87,11 +87,19 @@
 <body class="py-12 px-4 flex flex-col items-center min-h-screen justify-center">
 
     <div class="w-full max-w-md flex justify-between items-center mb-8 no-print">
-        <a href="{{ route('client.dashboard') }}"
-            class="text-slate-500 hover:text-slate-900 flex items-center gap-2 font-bold text-sm"
-            style="font-family: 'Inter', sans-serif;">
-            &larr; {{ __('Back to Dashboard') }}
-        </a>
+        @auth
+            <a href="{{ route('client.dashboard') }}"
+                class="text-slate-500 hover:text-slate-900 flex items-center gap-2 font-bold text-sm"
+                style="font-family: 'Inter', sans-serif;">
+                &larr; {{ __('Back to Dashboard') }}
+            </a>
+        @else
+            <a href="{{ $transaction->public_access_token ? route('custom-payment.checkout', $transaction->public_access_token) : url('/') }}"
+                class="text-slate-500 hover:text-slate-900 flex items-center gap-2 font-bold text-sm"
+                style="font-family: 'Inter', sans-serif;">
+                &larr; {{ __('Back') }}
+            </a>
+        @endauth
         <button onclick="window.print()"
             class="px-5 py-2 bg-slate-900 text-white rounded-xl font-bold text-sm hover:bg-slate-700 transition-all shadow-lg flex items-center gap-2"
             style="font-family: 'Inter', sans-serif;">
@@ -129,7 +137,7 @@
             <div class="flex justify-between">
                 <span>{{ __('Customer') }}:</span>
                 <span
-                    class="text-slate-900 uppercase text-right max-w-[150px] truncate">{{ $transaction->user->name }}</span>
+                    class="text-slate-900 uppercase text-right max-w-[150px] truncate">{{ $transaction->payerName() }}</span>
             </div>
             <div class="flex justify-between">
                 <span>{{ __('Status') }}:</span>
@@ -156,13 +164,28 @@
             @else
                 @foreach($transaction->items as $item)
                     <div class="text-sm">
-                        <div class="font-bold text-slate-900 mb-1 uppercase">{{ $item->service->name }}</div>
-                        <div class="text-[10px] text-slate-500 mb-1">{{ __('Plan:') }} {{ $item->servicePlan->name }}
-                            ({{ $item->servicePlan->duration_months }} {{ __('mths') }})</div>
-                        <div class="flex justify-between text-xs font-bold text-slate-500">
-                            <span>1x Rp {{ number_format($item->price, 0, ',', '.') }}</span>
-                            <span class="text-slate-900">Rp {{ number_format($item->price, 0, ',', '.') }}</span>
-                        </div>
+                        @if($transaction->type === 'custom' || !$item->service)
+                            <div class="font-bold text-slate-900 mb-1 uppercase">{{ $item->custom_name ?? ($transaction->customTransaction?->title ?? __('Custom Payment')) }}</div>
+                            @if($item->custom_description)
+                                <div class="text-[10px] text-slate-500 mb-1">{{ $item->custom_description }}</div>
+                            @endif
+                            @php
+                                $qty = max(1, (int) ($item->quantity ?? 1));
+                                $unitPrice = $qty > 0 ? ((float) $item->price / $qty) : (float) $item->price;
+                            @endphp
+                            <div class="flex justify-between text-xs font-bold text-slate-500">
+                                <span>{{ $qty }}x Rp {{ number_format($unitPrice, 0, ',', '.') }}</span>
+                                <span class="text-slate-900">Rp {{ number_format($item->price, 0, ',', '.') }}</span>
+                            </div>
+                        @else
+                            <div class="font-bold text-slate-900 mb-1 uppercase">{{ $item->service->name }}</div>
+                            <div class="text-[10px] text-slate-500 mb-1">{{ __('Plan:') }} {{ $item->servicePlan->name }}
+                                ({{ $item->servicePlan->duration_months }} {{ __('mths') }})</div>
+                            <div class="flex justify-between text-xs font-bold text-slate-500">
+                                <span>1x Rp {{ number_format($item->price, 0, ',', '.') }}</span>
+                                <span class="text-slate-900">Rp {{ number_format($item->price, 0, ',', '.') }}</span>
+                            </div>
+                        @endif
                     </div>
                 @endforeach
             @endif
@@ -176,7 +199,7 @@
                 <span>{{ __('Subtotal') }}</span>
                 <span class="text-slate-900">Rp {{ number_format($transaction->subtotal, 0, ',', '.') }}</span>
             </div>
-            @if($transaction->type !== 'topup')
+            @if($transaction->type !== 'topup' && ($transaction->ppn > 0 || $transaction->type !== 'custom'))
             <div class="flex justify-between">
                 <span>{{ __('VAT (11%)') }}</span>
                 <span class="text-slate-900">Rp {{ number_format($transaction->ppn, 0, ',', '.') }}</span>

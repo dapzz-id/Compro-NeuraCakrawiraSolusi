@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\Public\HomeController;
+use App\Http\Controllers\Public\CustomPaymentController;
 use App\Http\Controllers\Admin\SuperadminController;
 use App\Http\Controllers\Admin\CareerController as AdminCareerController;
 use App\Http\Controllers\Client\DashboardController;
@@ -20,6 +21,7 @@ use App\Http\Controllers\Client\CareerController as ClientCareerController;
 use App\Http\Controllers\LocaleController;
 use App\Http\Controllers\Admin\ServiceController as AdminServiceController;
 use App\Http\Controllers\Admin\TransactionController as AdminTransactionController;
+use App\Http\Controllers\Admin\CustomTransactionController as AdminCustomTransactionController;
 use App\Http\Controllers\Admin\TicketController as AdminTicketController;
 use App\Http\Controllers\Admin\ServicePlanController;
 use App\Http\Controllers\Admin\PromoCodeController;
@@ -34,6 +36,12 @@ Route::get('/career/{career}', [PublicCareerController::class, 'show'])->name('c
 Route::post('/career/{career}/apply', [PublicCareerController::class, 'apply'])->middleware('auth')->name('careers.apply');
 Route::view('/terms', 'pages.terms')->name('terms');
 Route::view('/privacy', 'pages.privacy')->name('privacy');
+
+// Custom Payment Links (Public or Login-Gated depending on link configuration)
+Route::get('/pay/session/{token}', [CustomPaymentController::class, 'checkout'])->name('custom-payment.checkout');
+Route::get('/pay/session/{token}/receipt', [CustomPaymentController::class, 'receipt'])->name('custom-payment.receipt');
+Route::get('/pay/{code}', [CustomPaymentController::class, 'show'])->name('custom-payment.show');
+Route::post('/pay/{code}', [CustomPaymentController::class, 'process'])->name('custom-payment.process');
 
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/dashboard', function () {
@@ -109,6 +117,14 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
         Route::get('/transactions', [AdminTransactionController::class, 'index'])->name('transactions.index');
         Route::get('/transactions/{transaction}', [AdminTransactionController::class, 'show'])->name('transactions.show');
+
+        // Custom Transactions / Payment Links
+        Route::get('/custom-transactions', [AdminCustomTransactionController::class, 'index'])->name('custom-transactions.index');
+        Route::post('/custom-transactions', [AdminCustomTransactionController::class, 'store'])->name('custom-transactions.store');
+        Route::get('/custom-transactions/{customTransaction}', [AdminCustomTransactionController::class, 'show'])->name('custom-transactions.show');
+        Route::patch('/custom-transactions/{customTransaction}', [AdminCustomTransactionController::class, 'update'])->name('custom-transactions.update');
+        Route::post('/custom-transactions/{customTransaction}/toggle', [AdminCustomTransactionController::class, 'toggle'])->name('custom-transactions.toggle');
+        Route::delete('/custom-transactions/{customTransaction}', [AdminCustomTransactionController::class, 'destroy'])->name('custom-transactions.destroy');
 
         Route::get('/tickets', [AdminTicketController::class, 'index'])->name('tickets.index');
         Route::get('/tickets/{ticket}', [AdminTicketController::class, 'show'])->name('tickets.show');
