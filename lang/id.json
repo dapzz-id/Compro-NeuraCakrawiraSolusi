@@ -1565,5 +1565,8 @@
     "Tagihan \":title\" (:order) sebesar Rp :amount telah dibayar.": "Tagihan \":title\" (:order) sebesar Rp :amount telah dibayar.",
     "Batas waktu kedaluwarsa harus lebih dari 3 jam dari sekarang.": "Batas waktu kedaluwarsa harus lebih dari 3 jam dari sekarang.",
     "Bisa hari ini, minimal lebih dari 3 jam dari sekarang.": "Bisa hari ini, minimal lebih dari 3 jam dari sekarang.",
-    "Jika diubah, minimal lebih dari 3 jam dari sekarang.": "Jika diubah, minimal lebih dari 3 jam dari sekarang."
+    "Jika diubah, minimal lebih dari 3 jam dari sekarang.": "Jika diubah, minimal lebih dari 3 jam dari sekarang.",
+    "Format 24 jam (00:00 - 23:59)": "Format 24 jam (00:00 - 23:59)",
+    "Format 24 jam (00:00 - 23:59). Bisa hari ini, minimal lebih dari 3 jam dari sekarang.": "Format 24 jam (00:00 - 23:59). Bisa hari ini, minimal lebih dari 3 jam dari sekarang.",
+    "Format 24 jam (00:00 - 23:59). Jika diubah, minimal lebih dari 3 jam dari sekarang.": "Format 24 jam (00:00 - 23:59). Jika diubah, minimal lebih dari 3 jam dari sekarang."
 }
