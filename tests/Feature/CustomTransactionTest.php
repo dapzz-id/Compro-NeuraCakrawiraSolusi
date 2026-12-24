@@ -432,4 +432,41 @@ class CustomTransactionTest extends TestCase
 
         $this->assertEquals(0, Transaction::where('type', 'custom')->count());
     }
+
+    public function test_expires_at_must_be_more_than_three_hours_from_now_and_allows_same_day(): void
+    {
+        $admin = User::factory()->create([
+            'role' => 'superadmin',
+            'email_verified_at' => now(),
+        ]);
+
+        // <= 3 hours from now is rejected
+        $this->actingAs($admin)
+            ->post(route('admin.custom-transactions.store'), [
+                'title' => 'Tagihan Terlalu Cepat',
+                'category' => 'service',
+                'pricing_mode' => 'direct',
+                'amount' => 50000,
+                'expires_at' => now()->addHours(2)->format('Y-m-d\TH:i'),
+                'code' => 'TOO-SOON-01',
+            ])
+            ->assertSessionHasErrors('expires_at');
+
+        $this->assertDatabaseMissing('custom_transactions', ['code' => 'TOO-SOON-01']);
+
+        // > 3 hours from now (same day) is accepted
+        $this->actingAs($admin)
+            ->post(route('admin.custom-transactions.store'), [
+                'title' => 'Tagihan Hari Ini 4 Jam',
+                'category' => 'service',
+                'pricing_mode' => 'direct',
+                'amount' => 50000,
+                'expires_at' => now()->addHours(4)->format('Y-m-d\TH:i'),
+                'code' => 'SAME-DAY-4H',
+            ])
+            ->assertSessionHasNoErrors()
+            ->assertRedirect();
+
+        $this->assertDatabaseHas('custom_transactions', ['code' => 'SAME-DAY-4H']);
+    }
 }

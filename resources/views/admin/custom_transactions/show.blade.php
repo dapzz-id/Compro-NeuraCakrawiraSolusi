@@ -336,6 +336,7 @@
                         <div>
                             <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-1.5">{{ __('Kedaluwarsa') }}</label>
                             <input type="datetime-local" name="expires_at" value="{{ $customTransaction->expires_at?->format('Y-m-d\TH:i') }}" class="w-full px-4 py-2.5 text-sm bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-xl">
+                            <p class="text-[11px] text-slate-400 mt-1">{{ __('Jika diubah, minimal lebih dari 3 jam dari sekarang.') }}</p>
                         </div>
                     </div>
 

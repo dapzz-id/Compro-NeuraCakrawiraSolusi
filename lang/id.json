@@ -1562,5 +1562,8 @@
     "Tautan pembayaran tidak tersedia.": "Tautan pembayaran tidak tersedia.",
     "Saldo kredit tidak mencukupi.": "Saldo kredit tidak mencukupi.",
     "Pembayaran Custom Transaksi Diterima": "Pembayaran Custom Transaksi Diterima",
-    "Tagihan \":title\" (:order) sebesar Rp :amount telah dibayar.": "Tagihan \":title\" (:order) sebesar Rp :amount telah dibayar."
+    "Tagihan \":title\" (:order) sebesar Rp :amount telah dibayar.": "Tagihan \":title\" (:order) sebesar Rp :amount telah dibayar.",
+    "Batas waktu kedaluwarsa harus lebih dari 3 jam dari sekarang.": "Batas waktu kedaluwarsa harus lebih dari 3 jam dari sekarang.",
+    "Bisa hari ini, minimal lebih dari 3 jam dari sekarang.": "Bisa hari ini, minimal lebih dari 3 jam dari sekarang.",
+    "Jika diubah, minimal lebih dari 3 jam dari sekarang.": "Jika diubah, minimal lebih dari 3 jam dari sekarang."
 }

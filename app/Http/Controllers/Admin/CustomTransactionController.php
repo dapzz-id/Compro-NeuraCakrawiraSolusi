@@ -7,6 +7,7 @@ use App\Models\CustomTransaction;
 use App\Models\Notification;
 use App\Models\Transaction;
 use App\Models\User;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -212,7 +213,24 @@ class CustomTransactionController extends Controller
             $codeRule->ignore($existing->id);
         }
 
-        $expiresRules = $existing ? ['nullable', 'date'] : ['nullable', 'date', 'after:now'];
+        $expiresRules = ['nullable', 'date', function (string $attribute, mixed $value, \Closure $fail) use ($existing) {
+            if (empty($value)) {
+                return;
+            }
+            try {
+                $expiresAt = Carbon::parse($value);
+            } catch (\Throwable) {
+                return;
+            }
+
+            if ($existing && $existing->expires_at && $existing->expires_at->format('Y-m-d H:i') === $expiresAt->format('Y-m-d H:i')) {
+                return;
+            }
+
+            if ($expiresAt->lte(now()->addHours(3))) {
+                $fail(__('Batas waktu kedaluwarsa harus lebih dari 3 jam dari sekarang.'));
+            }
+        }];
 
         $validated = $request->validate([
             'title' => ['required', 'string', 'max:255'],

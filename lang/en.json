@@ -1561,5 +1561,8 @@
     "Tautan pembayaran tidak tersedia.": "Payment link is unavailable.",
     "Saldo kredit tidak mencukupi.": "Insufficient credit balance.",
     "Pembayaran Custom Transaksi Diterima": "Custom Transaction Payment Received",
-    "Tagihan \":title\" (:order) sebesar Rp :amount telah dibayar.": "Invoice \":title\" (:order) of Rp :amount has been paid."
+    "Tagihan \":title\" (:order) sebesar Rp :amount telah dibayar.": "Invoice \":title\" (:order) of Rp :amount has been paid.",
+    "Batas waktu kedaluwarsa harus lebih dari 3 jam dari sekarang.": "Expiration time must be more than 3 hours from now.",
+    "Bisa hari ini, minimal lebih dari 3 jam dari sekarang.": "Can be today, minimum more than 3 hours from now.",
+    "Jika diubah, minimal lebih dari 3 jam dari sekarang.": "If changed, minimum more than 3 hours from now."
 }
